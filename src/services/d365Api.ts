@@ -192,7 +192,7 @@ export async function setUserUiLanguage(baseUrl: string, systemUserId: string, l
   await fetchJson(url, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json; charset=utf-8' },
-    body: JSON.stringify({ uilanguageid: lcid, helplanguageid: lcid, localeid: lcid }),
+    body: JSON.stringify({ uilanguageid: lcid, helplanguageid: lcid }),
   });
 }
 
