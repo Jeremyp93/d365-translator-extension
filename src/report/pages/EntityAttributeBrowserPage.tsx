@@ -25,6 +25,7 @@ import { ErrorBox, Info } from "../../components/ui/Notice";
 import PageHeader from "../../components/ui/PageHeader";
 import Section from "../../components/ui/Section";
 import EntityLabelEditor from "../../components/EntityLabelEditor";
+import OptionSetEditor from "../../components/OptionSetEditor";
 import { EntityTranslationEditor } from '../../components/EntityTranslationEditor';
 import { EditingBlockedBanner } from "../../components/ui/EditingBlockedBanner";
 import PendingChangesCartModal from "../../components/PendingChangesCartModal";
@@ -45,6 +46,7 @@ import { useEntityAttributes } from "../../hooks/useEntityAttributes";
 import { useEntityLabels } from '../../hooks/useEntityLabels';
 import { useAttributeDependencies } from "../../hooks/useAttributeDependencies";
 import { getErrorMessage } from "../../utils/errorHandling";
+import { isOptionSetType } from "../../services/optionSetService";
 
 const useStyles = makeStyles({
   page: {
@@ -152,12 +154,12 @@ function EntityAttributeBrowserPageContent(): JSX.Element {
 
   const [selectedAttribute, setSelectedAttribute] = useState<string | null>(null);
 
-  // Get metadata ID for selected attribute
-  const selectedAttrMetadataId = useMemo(() => {
-    if (!selectedAttribute) return null;
-    const attr = attributes.find(a => a.LogicalName === selectedAttribute);
-    return attr?.MetadataId ?? null;
-  }, [attributes, selectedAttribute]);
+  const selectedAttr = useMemo(
+    () => (selectedAttribute ? attributes.find(a => a.LogicalName === selectedAttribute) : undefined),
+    [attributes, selectedAttribute]
+  );
+  const selectedAttrMetadataId = selectedAttr?.MetadataId ?? null;
+  const selectedAttrIsOptionSet = Boolean(selectedAttr && isOptionSetType(selectedAttr.AttributeType));
 
   const { dependencies, loading: depsLoading, error: depsError } = useAttributeDependencies(
     clientUrl,
@@ -171,6 +173,7 @@ function EntityAttributeBrowserPageContent(): JSX.Element {
   const [info, setInfo] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [entityTranslationOpen, setEntityTranslationOpen] = useState(false);
+  const [optionSetTranslationOpen, setOptionSetTranslationOpen] = useState(false);
 
   // Set document title
   useEffect(() => {
@@ -384,6 +387,35 @@ function EntityAttributeBrowserPageContent(): JSX.Element {
                         readOnly={isSaving || isEditingBlocked}
                       />
                     </Section>
+                    {selectedAttrIsOptionSet && (
+                      <Section
+                        title={`OptionSet Translations: ${selectedAttribute}`}
+                        icon={
+                          <Button
+                            appearance="subtle"
+                            size="small"
+                            icon={optionSetTranslationOpen ? <ChevronDown20Regular /> : <ChevronRight20Regular />}
+                            onClick={() => setOptionSetTranslationOpen((prev) => !prev)}
+                            aria-label="Toggle option set translations"
+                            aria-expanded={optionSetTranslationOpen}
+                            aria-controls="optionset-translation-panel"
+                          />
+                        }
+                      >
+                        {optionSetTranslationOpen && (
+                          <div id="optionset-translation-panel">
+                            <OptionSetEditor
+                              key={`${selectedEntity}.${selectedAttribute}`}
+                              clientUrl={clientUrl}
+                              entity={selectedEntity}
+                              attribute={selectedAttribute}
+                              apiVersion={apiVersion}
+                              readOnly={isSaving || isEditingBlocked}
+                            />
+                          </div>
+                        )}
+                      </Section>
+                    )}
                   </div>
                 )}
               </>

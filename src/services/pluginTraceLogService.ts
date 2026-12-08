@@ -209,3 +209,26 @@ export async function getLogsForCorrelation(
   const response = await fetchJson(url) as { value: PluginTraceLog[] };
   return response.value || [];
 }
+
+/**
+ * Serialize trace logs to pretty-printed JSON for clipboard/debugging.
+ * Adds human-readable labels next to numeric codes. A single log is emitted
+ * as an object, multiple logs as an array.
+ */
+export function serializePluginTraceLogs(logs: PluginTraceLog[]): string {
+  const mapped = logs.map((log) => ({
+    plugintracelogid: log.plugintracelogid,
+    createdon: log.createdon,
+    correlationid: log.correlationid ?? null,
+    typename: log.typename,
+    messagename: log.messagename,
+    primaryentity: log.primaryentity ?? null,
+    mode: getModeLabel(log.mode),
+    operationtype: getOperationTypeLabel(log.operationtype),
+    depth: log.depth,
+    durationMs: log.performanceexecutionduration ?? null,
+    exceptiondetails: log.exceptiondetails || null,
+    messageblock: log.messageblock || null,
+  }));
+  return JSON.stringify(mapped.length === 1 ? mapped[0] : mapped, null, 2);
+}
