@@ -17,6 +17,8 @@ import {
   GroupListRegular,
   CheckmarkCircle20Regular,
   ChevronDown20Regular,
+  Copy20Regular,
+  Checkmark20Regular,
 } from "@fluentui/react-icons";
 
 import { useOrgContext } from "../../hooks/useOrgContext";
@@ -28,6 +30,7 @@ import ResultsTable, {
   ResultsTableHandle,
 } from "../../components/plugin-trace/ResultsTable";
 import { usePluginTraceLogPageStyles } from "./PluginTraceLogPage.styles";
+import { serializePluginTraceLogs } from "../../services/pluginTraceLogService";
 
 const FlowSidePanel = lazy(
   () => import("../../components/plugin-trace/CorrelationFlowPanel")
@@ -161,6 +164,28 @@ export default function PluginTraceLogPage(): JSX.Element {
       return next;
     });
   }, [selectedRowIds]);
+
+  const [copyStatus, setCopyStatus] = useState<"idle" | "copied" | "error">("idle");
+
+  const handleCopySelected = useCallback(() => {
+    // Copy in the on-screen order so the JSON matches what the user sees.
+    const byId = new Map(displayLogs.map((log) => [log.plugintracelogid, log]));
+    const visibleOrder = visibleRowOrderRef.current;
+    const orderedIds = [
+      ...visibleOrder.filter((id) => selectedRowIds.has(id)),
+      ...Array.from(selectedRowIds).filter((id) => !visibleOrder.includes(id)),
+    ];
+    const logs = orderedIds
+      .map((id) => byId.get(id))
+      .filter((log): log is NonNullable<typeof log> => Boolean(log));
+    if (logs.length === 0) return;
+
+    navigator.clipboard
+      .writeText(serializePluginTraceLogs(logs))
+      .then(() => setCopyStatus("copied"))
+      .catch(() => setCopyStatus("error"))
+      .finally(() => window.setTimeout(() => setCopyStatus("idle"), 2000));
+  }, [displayLogs, selectedRowIds]);
 
   const handleApplyFilters = useCallback(() => {
     handleClearSelection();
@@ -373,6 +398,19 @@ export default function PluginTraceLogPage(): JSX.Element {
                     onClick={handleExpandSelected}
                   >
                     Expand selected
+                  </Button>
+                  <Button
+                    appearance="subtle"
+                    size="small"
+                    icon={copyStatus === "copied" ? <Checkmark20Regular /> : <Copy20Regular />}
+                    onClick={handleCopySelected}
+                    title="Copy selected trace logs as JSON"
+                  >
+                    {copyStatus === "copied"
+                      ? "Copied!"
+                      : copyStatus === "error"
+                        ? "Copy failed"
+                        : "Copy JSON"}
                   </Button>
                   <Button
                     appearance="subtle"

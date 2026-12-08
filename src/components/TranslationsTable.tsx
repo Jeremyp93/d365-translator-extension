@@ -45,15 +45,18 @@ const useStyles = makeStyles({
     padding: spacing.md,
   },
   languageCell: {
-    width: "280px",
-    minWidth: "200px",
-    maxWidth: "320px",
+    width: "220px",
+    minWidth: "160px",
+    maxWidth: "260px",
     padding: spacing.md,
     verticalAlign: "middle",
   },
   labelCell: {
     padding: spacing.md,
     verticalAlign: "middle",
+  },
+  labelInput: {
+    width: "100%",
   },
   languageDisplay: {
     display: "flex",
@@ -167,6 +170,7 @@ export default function TranslationsTable({
               </TableCell>
               <TableCell className={styles.labelCell}>
                 <TextInput
+                  className={styles.labelInput}
                   value={values[lcid] ?? ""}
                   onChange={(e) =>
                     onChange(lcid, (e.target as HTMLInputElement).value)
